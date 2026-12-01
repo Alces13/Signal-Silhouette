@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Silhouette</title>
+<style>
+/* VOICE everyday tool, played straight as late-90s desktop software
+   IDEA a Windows 98 program: bevelled silver windows on a teal desktop, FM-1 style fixed controls behind tabs
+   PICTURE the live silhouette in the sunken client area of the main window
+   COLOUR desktop #008080, face #c0c0c0, title #000080 to #1084d0, white fields, black text
+   TYPE Tahoma / Microsoft Sans Serif system stack at 13px
+   LAYOUT laptop: Controls + Player windows left, main window right; phone: main window first, controls below */
+:root{color-scheme:light;--face:#c0c0c0;--hi:#fff;--lt:#dfdfdf;--sh:#808080;--dk:#0a0a0a;--nav:#000080}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#008080;color:#000;font:13px/1.35 Tahoma,"Microsoft Sans Serif","Segoe UI",Geneva,Verdana,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+#bg{position:fixed;left:0;top:0;z-index:0;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none}
+.desk{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:22px;padding:22px;min-height:100vh;align-items:flex-start}
+.col{flex:0 1 410px;display:flex;flex-direction:column;gap:18px;min-width:300px}
+.w{background:var(--face);padding:3px;box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--lt),inset -2px -2px var(--sh),inset 2px 2px var(--hi)}
+.main{flex:999 1 560px;display:flex;flex-direction:column;align-self:stretch;min-height:calc(100vh - 44px)}
+.tb{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;padding:3px 3px 3px 6px;display:flex;align-items:center;gap:4px;min-height:22px;user-select:none}
+.tb>span:first-child{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .tbtn{flex:none}
+.tbtn{width:16px;height:14px;background:var(--face);border:0;padding:0;font:700 10px/12px Tahoma,sans-serif;color:#000;display:grid;place-items:center;box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+button.tbtn{cursor:pointer}
+.btn{min-height:24px;min-width:75px;padding:0 12px;background:var(--face);border:0;cursor:pointer;box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+.btn:active:not(:disabled),.btn[aria-pressed=true]{box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--dk),inset -2px -2px var(--lt),inset 2px 2px var(--sh);background:#d4d4d4}
+.btn:disabled{color:var(--sh);text-shadow:1px 1px var(--hi);cursor:default}
+.btn.def{outline:1px solid #000;outline-offset:-1px;font-weight:700}
+:focus-visible{outline:1px dotted #000;outline-offset:-4px}
+.sunk{box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk)}
+.field{background:#fff;padding:3px 5px}
+.menubar{display:flex;flex-wrap:wrap;padding:2px 0;position:relative}
+.menu{background:none;border:0;padding:3px 8px;cursor:pointer}
+.menu:hover,.menu[aria-expanded=true]{background:var(--nav);color:#fff}
+.dd{position:absolute;top:100%;z-index:20;min-width:210px;background:var(--face);padding:3px;box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--lt),inset -2px -2px var(--sh),inset 2px 2px var(--hi),3px 3px 0 rgba(0,0,0,.35)}
+.dd button{display:flex;width:100%;justify-content:space-between;gap:24px;background:none;border:0;padding:4px 10px 4px 22px;text-align:left;cursor:pointer;position:relative}
+.dd button:hover:not(:disabled){background:var(--nav);color:#fff}
+.dd button:disabled{color:var(--sh);text-shadow:1px 1px var(--hi);cursor:default}
+.dd button[aria-checked=true]::before{content:"✓";position:absolute;left:7px}
+.dd hr{border:0;border-top:1px solid var(--sh);border-bottom:1px solid var(--hi);margin:3px 1px}
+.toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:4px 4px 6px;border-top:1px solid var(--sh);box-shadow:inset 0 1px var(--hi)}
+.sep{width:2px;margin:2px 3px;border-left:1px solid var(--sh);border-right:1px solid var(--hi)}
+.stage{position:relative;flex:1 1 0;min-height:420px;margin:2px;background:#808080;display:grid;place-items:center;overflow:hidden}
+.stage.chk{background:repeating-conic-gradient(#9a9a9a 0 25%,#8a8a8a 0 50%) 0 0/16px 16px}
+.stage canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.stage.actual{overflow:auto;place-items:start start;padding:12px}
+.stage.actual canvas{margin:auto}
+/* Windows 98 scrollbars (Chrome, Edge, Safari); Firefox only takes the colours */
+::-webkit-scrollbar{width:16px;height:16px}
+::-webkit-scrollbar-track{background:repeating-conic-gradient(var(--face) 0 25%,#fff 0 50%) 0 0/2px 2px}
+::-webkit-scrollbar-thumb{background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--lt),inset -2px -2px var(--sh),inset 2px 2px var(--hi)}
+::-webkit-scrollbar-corner{background:var(--face)}
+::-webkit-scrollbar-button:single-button{display:block;width:16px;height:16px;background-color:var(--face);background-repeat:no-repeat;background-position:center;box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--lt),inset -2px -2px var(--sh),inset 2px 2px var(--hi)}
+::-webkit-scrollbar-button:single-button:active{box-shadow:inset 1px 1px var(--sh),inset -1px -1px var(--sh);background-position:calc(50% + 1px) calc(50% + 1px)}
+::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z'/%3E%3C/svg%3E")}
+::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E")}
+::-webkit-scrollbar-button:single-button:horizontal:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M0 3h1V2h1V1h1V0h1v7H3V6H2V5H1V4H0z'/%3E%3C/svg%3E")}
+::-webkit-scrollbar-button:single-button:horizontal:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z'/%3E%3C/svg%3E")}
+@supports (-moz-appearance:none){*{scrollbar-color:var(--face) #dfdfdf}}
+.statusbar{display:flex;flex-wrap:wrap;gap:3px;padding:3px 2px 1px}
+.cell{padding:2px 6px;box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh);white-space:nowrap}
+.cell.grow{flex:1 1 120px;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;flex-wrap:wrap;position:relative;z-index:1;padding:0 2px}
+.tab{border:0;padding:4px 9px;margin-top:2px;cursor:pointer;background:var(--face);box-shadow:inset -1px 0 var(--dk),inset 1px 1px var(--hi),inset -2px 0 var(--sh),inset 2px 2px var(--lt)}
+.tab[aria-selected=true]{padding:5px 11px 7px;margin:0 -2px -2px;position:relative;z-index:2}
+.panel{padding:14px 12px 12px;margin-top:-2px;display:flex;flex-direction:column;gap:12px;box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+fieldset{border:0;margin:0;padding:14px 10px 10px;box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--sh),inset 2px 2px var(--hi);display:flex;flex-direction:column;gap:8px}
+legend{padding:0 4px;background:var(--face);position:relative;z-index:1}
+.row{display:grid;grid-template-columns:96px minmax(0,1fr) 74px;align-items:center;gap:8px;min-height:30px}
+.row.off{color:var(--sh);text-shadow:1px 1px var(--hi)}
+.row .val{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input.val{width:100%;border:0;font:inherit;color:#000}
+input.val:disabled{background:var(--face);color:var(--sh)}
+.radios{grid-column:2 / 4;display:flex;flex-wrap:wrap;gap:4px 16px}
+.rb{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+input[type=radio]{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin:0;border-radius:50%;background:#fff;box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk);cursor:pointer}
+input[type=radio]:checked{background:radial-gradient(circle,#000 0 2px,#fff 2.5px)}
+input[type=radio]:disabled{background-color:var(--face);cursor:default}
+input[type=radio]:disabled:checked{background:radial-gradient(circle,var(--sh) 0 2px,var(--face) 2.5px)}
+.rb:has(input:disabled){color:var(--sh);text-shadow:1px 1px var(--hi);cursor:default}
+.row.empty{visibility:hidden}
+.desc{grid-column:1 / 4;margin:-2px 0 2px 19px;font-size:12px;color:#303030;max-width:46ch}
+.off .desc{color:var(--sh)}
+.trk{position:relative;height:26px}
+.tk{position:absolute;left:0;right:0;bottom:0;height:5px;pointer-events:none}
+.tk b{position:absolute;top:0;width:1px;height:4px;background:#000}
+.tk b.end{height:5px}
+.off .tk b{background:var(--sh)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;background:none;cursor:pointer;position:relative}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--face);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk)}
+input[type=range]::-moz-range-track{height:4px;background:var(--face);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:21px;margin-top:-9px;border:0;border-radius:0;background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+input[type=range]::-moz-range-thumb{width:11px;height:21px;border:0;border-radius:0;background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+input[type=range]:disabled{cursor:default;opacity:.5}
+.cb{display:flex;align-items:center;gap:6px;cursor:pointer}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:13px;height:13px;margin:0;background:#fff center/9px no-repeat;box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk);cursor:pointer}
+input[type=checkbox]:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 3l2 2 5-5v2L2 7 0 5z'/%3E%3C/svg%3E")}
+input[type=checkbox]:disabled{background-color:var(--face);cursor:default}
+.nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.cards{display:flex;flex-wrap:wrap;gap:4px}
+.card{min-width:0;width:34px;height:30px;padding:4px}
+.card b{display:block;height:100%;position:relative}
+.card:disabled b,.sw .btn:has(input:disabled) span{filter:grayscale(1) contrast(.35) brightness(1.35)}
+.ccoff,.ccoff .sw{color:var(--sh);text-shadow:1px 1px var(--hi)}
+.ccoff legend{color:#000;text-shadow:none}
+.card b i{position:absolute;left:35%;right:35%;bottom:0;height:70%;clip-path:polygon(50% 0,64% 100%,36% 100%)}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sw{display:flex;align-items:center;gap:6px}
+.sw .btn{min-width:0;width:40px;padding:4px;position:relative;display:block}
+.sw .btn span{display:block;height:14px;border:1px solid #000}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.sw input:disabled{cursor:default}
+.wiring{white-space:pre-wrap;min-height:44px;font-size:12px}
+.player{display:flex;align-items:center;gap:6px;padding:10px 8px}
+.player .btn{min-width:0;width:32px;padding:0}
+.player .trk{flex:1}
+.hint{margin:0;color:#fff;font-size:12px;background:#008080;padding:3px 6px;align-self:flex-start}
+.hint kbd{font:inherit;background:var(--face);color:#000;padding:0 4px;box-shadow:inset -1px -1px var(--sh),inset 1px 1px var(--hi)}
+.dlg{position:fixed;inset:0;display:none;place-items:center;z-index:50;padding:16px;pointer-events:none}
+.dlg.open{display:grid}
+.dlg .w{width:min(420px,100%)}
+.dlg .w{pointer-events:auto}   /* dialogs are non-modal: everything around them stays usable */
+body.catdesk{background:#000}
+.dlg .tb{touch-action:none}
+.dlg .body{padding:14px 16px 12px;display:flex;flex-direction:column;gap:12px}
+.dlg table{border-collapse:collapse;width:100%}
+.dlg td{padding:2px 0;vertical-align:top}
+.about p{margin:0 0 12px;line-height:1.75}
+.about .logo{display:block;margin-top:6px;overflow:visible}
+.scene{display:block;overflow:visible}
+.dlg td:first-child{white-space:nowrap;padding-right:16px;font-weight:700}
+.win .tb{cursor:default;touch-action:none}
+.w.inactive > .tb{background:linear-gradient(90deg,#808080,#b5b5b5);color:#d4d0c8}
+.rz{position:absolute;z-index:5;touch-action:none}
+.rz[data-d=n],.rz[data-d=s]{left:6px;right:6px;height:5px;cursor:ns-resize}.rz[data-d=n]{top:-2px}.rz[data-d=s]{bottom:-2px}
+.rz[data-d=e],.rz[data-d=w]{top:6px;bottom:6px;width:5px;cursor:ew-resize}.rz[data-d=e]{right:-2px}.rz[data-d=w]{left:-2px}
+.rz[data-d=ne],.rz[data-d=nw],.rz[data-d=se],.rz[data-d=sw]{width:10px;height:10px}
+.rz[data-d=ne]{top:-2px;right:-2px;cursor:nesw-resize}.rz[data-d=sw]{bottom:-2px;left:-2px;cursor:nesw-resize}
+.rz[data-d=nw]{top:-2px;left:-2px;cursor:nwse-resize}.rz[data-d=se]{bottom:-2px;right:-2px;cursor:nwse-resize}
+.desk.floating{display:block;height:100vh;overflow:hidden;padding:0}
+.desk.floating .win{position:absolute;display:flex;flex-direction:column;min-height:0}
+.desk.floating .client{flex:1 1 auto;min-height:0;overflow:auto}
+.desk.floating .main{min-height:0}
+.desk.floating .stage{min-height:0}
+@media(max-width:900px){.rz{display:none}.desk{flex-direction:column;align-items:stretch}.main{order:-1;min-height:0}.stage{min-height:300px;height:52vh}.col{flex:none}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="desk" id="app">
+ <div class="col">
+  <section class="w win" id="ctlWin" aria-labelledby="ctlTitle">
+   <div class="tb"><span id="ctlTitle">Controls</span><button type="button" class="tbtn" id="helpBtn" aria-label="Keyboard shortcuts">?</button></div>
+   <div class="client" style="padding:8px 6px 6px">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="panel">
+     <fieldset><legend id="legend"></legend><div id="rows" style="display:flex;flex-direction:column;gap:6px"></div></fieldset>
+     <div id="extra"></div>
+     <div class="nav">
+      <span id="pageInfo" style="margin-right:auto;align-self:center;white-space:nowrap" aria-live="polite"></span>
+      <button type="button" class="btn" id="backBtn">&lt; Back</button>
+      <button type="button" class="btn" id="nextBtn">Next &gt;</button>
+      <button type="button" class="btn def" id="expBtn">Export…</button>
+     </div>
+    </div>
+   </div>
+  </section>
+  <section class="w win" id="playerWin" aria-label="Player">
+   <div class="tb"><span>Player</span></div>
+   <div class="player client">
+    <button type="button" class="btn" id="playBtn" aria-label="Play or pause">▶</button>
+    <button type="button" class="btn" id="stopBtn" aria-label="Stop">■</button>
+    <div class="trk"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline"></div>
+    <div class="sunk field" id="time" style="white-space:nowrap">—</div>
+   </div>
+  </section>
+ </div>
+ <section class="w win main" id="mainWin" aria-label="Signal Silhouette">
+  <div class="tb"><span>Signal Silhouette</span><button type="button" class="tbtn" id="wMin" aria-label="Minimize" tabindex="-1">_</button><button type="button" class="tbtn" id="wMax" aria-label="Maximize" tabindex="-1">□</button><button type="button" class="tbtn" id="wClose" aria-label="Close" tabindex="-1">×</button></div>
+  <nav class="menubar" id="menubar" aria-label="Menu"></nav>
+  <div class="toolbar">
+   <button type="button" class="btn" id="openBtn">Open…</button>
+   <button type="button" class="btn" id="sampleBtn">Sample</button>
+   <button type="button" class="btn" id="specBtn">Reset to spec</button>
+   <span class="sep"></span>
+   <button type="button" class="btn" id="fxBtn">Effect</button>
+   <button type="button" class="btn" id="zoomBtn">1:1</button>
+  </div>
+  <div class="stage sunk" id="stage"><canvas id="out" aria-label="Preview"></canvas></div>
+  <div class="statusbar">
+   <span class="cell grow" id="status" role="status">Ready</span>
+   <span class="cell" id="stTex"></span><span class="cell" id="stOut"></span><span class="cell" id="stCov"></span><span class="cell" id="stDesp"></span><span class="cell" id="stSrc"></span>
+  </div>
+ </section>
+</div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="false" aria-labelledby="dlgTitle">
+ <div class="w">
+  <div class="tb"><span id="dlgTitle">Keyboard shortcuts</span><button type="button" class="tbtn" id="dlgX" aria-label="Close">×</button></div>
+  <div class="body">
+   <div id="dlgBody"></div>
+   <div class="nav" style="align-items:flex-end"><div id="dlgArt" style="margin-right:auto;line-height:0"></div><button type="button" class="btn def" id="dlgOk">OK</button></div>
+  </div>
+ </div>
+</div>
+<div class="dlg" id="catDlg" role="dialog" aria-modal="false" aria-labelledby="catTitle">
+ <div class="w" style="width:auto">
+  <div class="tb"><span id="catTitle">black-cat.gif</span><button type="button" class="tbtn" id="catX" aria-label="Close">×</button></div>
+  <div class="body">
+   <div class="sunk" style="padding:2px;line-height:0;background:#000"><video id="catImg" width="240" height="240" muted loop playsinline preload="none" disablepictureinpicture aria-label="A black cat looking up" style="display:block;width:240px;height:240px;object-fit:cover"></video></div>
+   <div class="nav"><button type="button" class="btn def" id="catOk">OK</button></div>
+  </div>
+ </div>
+</div>
+<input type="file" id="file" accept="image/*,video/*,.gif" hidden>
+<video id="vid" muted playsinline loop hidden></video>
+<script>
+/*MUXER*/
+</script>
+<script>
+/*CORE*/
+</script>
+<script>
+/*SENSOR*/
+</script>
+<script>
+/*GLITCH*/
+</script>
+<script>
+/*PROC*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
