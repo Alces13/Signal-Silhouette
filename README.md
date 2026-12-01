@@ -8,7 +8,7 @@ It runs as a single web page with a Windows 98 style interface, and as a small W
 
 ## Use it online
 
-The web version is published with GitHub Pages: **https://alces13.github.io/signal-silhouette/**
+The web version is published with GitHub Pages: **https://alces13.github.io/Signal-Silhouette/**
 (rebuilt automatically from `main` by `.github/workflows/pages.yml`).
 
 ## Features
