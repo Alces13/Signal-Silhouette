@@ -1,0 +1,15 @@
+{
+  "name": "signal-silhouette",
+  "version": "1.0.0",
+  "description": "Signal Silhouette \u2014 media editing software for eponymous aesthetic",
+  "scripts": {
+    "build:web": "python3 build.py",
+    "tauri": "tauri",
+    "build:exe": "python3 build.py && tauri build"
+  },
+  "author": "M. Alces",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  },
+  "private": true
+}
